@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathGenius SAM Pro - Calculatrice, Traceur & Statistiques</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .calc-btn {
+            transition: transform 0.1s ease, background-color 0.12s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .calc-btn:active { transform: scale(0.95); }
+        .lcd-screen {
+            background: linear-gradient(135deg, #c7d9c0 0%, #b5caa9 100%);
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.2);
+            color: #1a2e1a;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .dark .lcd-screen {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: #38bdf8;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- En-tête -->
+    <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-square-root-variable text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl tracking-tight leading-none">MathGenius <span class="text-brand-600 dark:text-brand-400">SAM Pro</span></h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Calculatrice • Traceur Multi-Courbes • Statistiques • Géométrie</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition" title="Changer le thème">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation par onglets -->
+    <div class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 overflow-x-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 sm:space-x-2 py-2 min-w-max">
+            <button onclick="switchTab('scientific')" id="tab-scientific" class="tab-btn active px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition bg-brand-600 text-white shadow-sm">
+                <i class="fa-solid fa-calculator"></i> Calculatrice Scientifique
+            </button>
+            <button onclick="switchTab('graph')" id="tab-graph" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 transition">
+                <i class="fa-solid fa-chart-line"></i> Traceur de Courbes
+            </button>
+            <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 transition">
+                <i class="fa-solid fa-chart-column"></i> Statistiques (2 var.)
+            </button>
+            <button onclick="switchTab('geometry')" id="tab-geometry" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 transition">
+                <i class="fa-solid fa-shapes"></i> Géométrie
+            </button>
+            <button onclick="switchTab('guide')" id="tab-guide" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 transition">
+                <i class="fa-solid fa-circle-question"></i> Guide &amp; Indications
+            </button>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- 1. CALCULATRICE SCIENTIFIQUE -->
+        <section id="view-scientific" class="view-section">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-8 bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-700 p-4 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs font-semibold">
+                        <div class="flex items-center gap-2">
+                            <button onclick="toggleAngleMode()" id="btn-angle-mode" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-brand-100 dark:hover:bg-brand-900 text-slate-700 dark:text-slate-200 transition">
+                                Mode : <span id="angle-label" class="text-brand-600 dark:text-brand-400">DEG</span>
+                            </button>
+                            <span id="memory-indicator" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 hidden">M</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="explainCalculation()" class="px-3 py-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 hover:bg-indigo-200 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 transition flex items-center gap-1.5" title="Explication pas-à-pas du calcul">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Expliquer
+                            </button>
+                            <button onclick="copyResult()" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition flex items-center gap-1.5">
+                                <i class="fa-regular fa-copy"></i> Copier
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="lcd-screen rounded-2xl p-4 sm:p-5 mb-4 min-h-[108px] flex flex-col justify-between text-right overflow-x-auto">
+                        <div id="calc-expression" class="text-sm sm:text-base opacity-80 whitespace-nowrap">0</div>
+                        <div id="calc-display" class="text-3xl sm:text-4xl font-bold tracking-tight whitespace-nowrap">0</div>
+                    </div>
+
+                    <div id="step-coach-box" class="hidden mb-4 p-3.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 text-xs sm:text-sm space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
+                                <i class="fa-solid fa-graduation-cap"></i> Coach MathGenius — Explication pas-à-pas
+                            </span>
+                            <button onclick="document.getElementById('step-coach-box').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                        <div id="step-coach-content" class="text-slate-700 dark:text-slate-200 space-y-1 font-mono text-xs"></div>
+                    </div>
+
+                    <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+                        <button onclick="appendFunc('sin(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-slate-600">sin</button>
+                        <button onclick="appendFunc('cos(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-slate-600">cos</button>
+                        <button onclick="appendFunc('tan(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-slate-600">tan</button>
+                        <button onclick="appendFunc('log(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-slate-600">log</button>
+                        <button onclick="appendFunc('ln(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-slate-600">ln</button>
+
+                        <button onclick="appendFunc('asin(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-xs hover:bg-slate-200 dark:hover:bg-slate-600">sin⁻¹</button>
+                        <button onclick="appendFunc('acos(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-xs hover:bg-slate-200 dark:hover:bg-slate-600">cos⁻¹</button>
+                        <button onclick="appendFunc('atan(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-xs hover:bg-slate-200 dark:hover:bg-slate-600">tan⁻¹</button>
+                        <button onclick="appendFunc('exp(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-xs hover:bg-slate-200 dark:hover:bg-slate-600">eˣ</button>
+                        <button onclick="appendValue('10^')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-xs hover:bg-slate-200 dark:hover:bg-slate-600">10ˣ</button>
+
+                        <button onclick="appendValue('^2')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-slate-600">x²</button>
+                        <button onclick="appendValue('^3')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-slate-600">x³</button>
+                        <button onclick="appendValue('^')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-slate-600">xʸ</button>
+                        <button onclick="appendFunc('sqrt(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-slate-600">√</button>
+                        <button onclick="appendFunc('cbrt(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-slate-600">∛</button>
+
+                        <button onclick="appendValue('(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-sm hover:bg-slate-200 dark:hover:bg-slate-600">(</button>
+                        <button onclick="appendValue(')')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-sm hover:bg-slate-200 dark:hover:bg-slate-600">)</button>
+                        <button onclick="appendValue('1/(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs hover:bg-slate-200 dark:hover:bg-slate-600">1/x</button>
+                        <button onclick="appendFunc('abs(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs hover:bg-slate-200 dark:hover:bg-slate-600">|x|</button>
+                        <button onclick="appendValue('!')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-sm hover:bg-slate-200 dark:hover:bg-slate-600">n!</button>
+
+                        <button onclick="appendFunc('nCr(')" class="calc-btn py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-medium text-xs hover:bg-indigo-100" title="Combinaison : nCr(n,r)">nCr</button>
+                        <button onclick="appendFunc('nPr(')" class="calc-btn py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-medium text-xs hover:bg-indigo-100" title="Arrangement : nPr(n,r)">nPr</button>
+                        <button onclick="appendFunc('nthRoot(')" class="calc-btn py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-medium text-xs hover:bg-indigo-100" title="Racine n-ième : nthRoot(x,n)">ⁿ√x</button>
+                        <button onclick="appendValue('pi')" class="calc-btn py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-bold text-sm hover:bg-indigo-100" title="Constante Pi">π</button>
+                        <button onclick="appendValue('e')" class="calc-btn py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-bold text-sm hover:bg-indigo-100" title="Constante d'Euler">e</button>
+
+                        <button onclick="appendFunc('sinh(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-xs hover:bg-slate-200 dark:hover:bg-slate-600">sinh</button>
+                        <button onclick="appendFunc('cosh(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-xs hover:bg-slate-200 dark:hover:bg-slate-600">cosh</button>
+                        <button onclick="appendFunc('tanh(')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-xs hover:bg-slate-200 dark:hover:bg-slate-600">tanh</button>
+                        <button onclick="appendValue('%')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-600">%</button>
+                        <button onclick="appendValue(',')" class="calc-btn py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-600" title="Séparateur pour nCr(n,r), nPr(n,r)">,</button>
+
+                        <button onclick="memoryAction('MC')" class="calc-btn py-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 font-medium text-xs hover:bg-amber-100">MC</button>
+                        <button onclick="memoryAction('MR')" class="calc-btn py-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 font-medium text-xs hover:bg-amber-100">MR</button>
+                        <button onclick="memoryAction('M+')" class="calc-btn py-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 font-medium text-xs hover:bg-amber-100">M+</button>
+                        <button onclick="memoryAction('M-')" class="calc-btn py-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 font-medium text-xs hover:bg-amber-100">M−</button>
+                        <button onclick="clearCalc()" class="calc-btn py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm hover:bg-rose-600 shadow-sm">AC</button>
+
+                        <button onclick="appendValue('7')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-lg font-bold">7</button>
+                        <button onclick="appendValue('8')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-lg font-bold">8</button>
+                        <button onclick="appendValue('9')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-lg font-bold">9</button>
+                        <button onclick="appendValue('/')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-xl font-bold">÷</button>
+                        <button onclick="backspace()" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 font-bold text-sm hover:bg-rose-200" title="Effacer un caractère (DEL)"><i class="fa-solid fa-delete-left"></i></button>
+
+                        <button onclick="appendValue('4')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-lg font-bold">4</button>
+                        <button onclick="appendValue('5')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-lg font-bold">5</button>
+                        <button onclick="appendValue('6')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-lg font-bold">6</button>
+                        <button onclick="appendValue('*')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-xl font-bold">×</button>
+                        <button onclick="appendValue('E')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-bold text-xs hover:bg-indigo-100" title="Notation scientifique (×10^)">EXP</button>
+
+                        <button onclick="appendValue('1')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-lg font-bold">1</button>
+                        <button onclick="appendValue('2')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-lg font-bold">2</button>
+                        <button onclick="appendValue('3')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-lg font-bold">3</button>
+                        <button onclick="appendValue('-')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-xl font-bold">−</button>
+                        <button onclick="appendRandom()" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-bold text-xs hover:bg-indigo-100" title="Nombre aléatoire entre 0 et 1">RAN</button>
+
+                        <button onclick="appendValue('0')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-lg font-bold">0</button>
+                        <button onclick="appendValue('.')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-lg font-bold">.</button>
+                        <button onclick="appendValue('(-')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-slate-200 dark:bg-slate-600 text-slate-800 dark:text-slate-100 text-sm font-bold">(−)</button>
+                        <button onclick="appendValue('+')" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-xl font-bold">+</button>
+                        <button onclick="calculateResult()" class="calc-btn py-3 sm:py-3.5 rounded-xl bg-brand-600 text-white text-xl font-bold hover:bg-brand-700 shadow-md">=</button>
+
+                        <button onclick="appendAnswer()" class="calc-btn col-span-5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-bold text-xs sm:text-sm hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800" title="Rappeler le dernier résultat">Ans (Dernière réponse : <span id="ans-preview">0</span>)</button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-4 bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-700 p-4 sm:p-5 flex flex-col max-h-[680px]">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
+                        <h3 class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-brand-500"></i> Historique
+                        </h3>
+                        <button onclick="clearHistory()" class="text-xs text-rose-500 hover:underline">Effacer tout</button>
+                    </div>
+                    <div id="history-list" class="flex-1 overflow-y-auto mt-3 space-y-2 pr-1">
+                        <p class="text-sm text-slate-400 text-center py-8 italic">Aucun calcul récent.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. TRACEUR DE COURBES -->
+        <section id="view-graph" class="view-section hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-xl font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line text-brand-600"></i> Traceur Multi-Courbes f(x)
+                        </h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">
+                            Modifiez vos fonctions directement dans les cases ci-dessous ou ajoutez-en d'autres sur le même repère.
+                        </p>
+                    </div>
+                    <button onclick="clearAllCurves()" class="px-3 py-1.5 rounded-lg bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-200 transition">
+                        <i class="fa-solid fa-trash"></i> Tout effacer
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Type de repère</label>
+                        <select id="graph-repere" onchange="plotGraph()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                            <option value="orthonorme" selected>Orthonormé</option>
+                            <option value="orthogonal">Orthogonal</option>
+                            <option value="semilog">Semi-log (y)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">x min (gauche)</label>
+                        <input type="text" inputmode="text" id="graph-xmin" value="-5" onchange="plotGraph()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">x max (droite)</label>
+                        <input type="text" inputmode="text" id="graph-xmax" value="5" onchange="plotGraph()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Unité X (pas)</label>
+                        <input type="text" inputmode="text" id="graph-unit-x" value="1" onchange="plotGraph()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Unité Y (pas)</label>
+                        <input type="text" inputmode="text" id="graph-unit-y" value="1" onchange="plotGraph()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm font-mono">
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="plotGraph()" class="w-full py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold transition text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-rotate-right"></i> Actualiser
+                        </button>
+                    </div>
+                </div>
+
+                <div id="curves-list-wrapper" class="mb-4 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        <span><i class="fa-solid fa-layer-group text-brand-500 mr-1"></i> Fonctions tracées (<span id="curves-count">1</span>) :</span>
+                        <span class="text-[11px] text-emerald-600 dark:text-emerald-400">Ajout illimité (∞)</span>
+                    </div>
+                    <div id="curves-stack" class="space-y-2"></div>
+                    <button onclick="addEmptyCurve()" class="w-full py-2.5 rounded-xl border-2 border-dashed border-brand-400 dark:border-brand-600 text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 font-semibold text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Ajouter une nouvelle fonction (g(x), h(x), …)
+                    </button>
+                </div>
+
+                <div class="w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <canvas id="graph-canvas" class="w-full h-[420px] block"></canvas>
+                </div>
+
+                <div class="mt-4 p-4 rounded-xl bg-brand-50/60 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-brand-800 dark:text-brand-300 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Exclusivité SAM : Table de valeurs &amp; Intersections
+                        </h3>
+                        <button onclick="analyzeCurves()" class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition shadow-sm">
+                            Analyser les courbes
+                        </button>
+                    </div>
+                    <div id="sam-intersections" class="text-xs text-slate-700 dark:text-slate-200"></div>
+                    <div id="sam-table-wrapper" class="overflow-x-auto max-h-52 rounded-lg border border-slate-200 dark:border-slate-700 hidden"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. STATISTIQUES À 2 VARIABLES -->
+        <section id="view-stats" class="view-section hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-6">
+                <h2 class="text-xl font-bold mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-column text-purple-600"></i> Statistiques à 2 variables
+                </h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">
+                    Saisissez vos séries <strong>X</strong> et <strong>Y</strong> séparées par des virgules ou des espaces pour calculer le point moyen, la covariance, le coefficient de corrélation et la droite de régression.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Valeurs de X (ex: 1, 2, 3, 4, 5)</label>
+                        <input type="text" id="stats-x" value="1, 2, 3, 4, 5" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Valeurs de Y (ex: 2, 4.1, 5.9, 8.2, 10)</label>
+                        <input type="text" id="stats-y" value="2, 4.1, 5.9, 8.2, 10" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-sm">
+                    </div>
+                </div>
+
+                <button onclick="calcStats2Var()" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-sm transition shadow-sm mb-4">
+                    <i class="fa-solid fa-calculator mr-1"></i> Calculer &amp; Tracer
+                </button>
+
+                <div id="stats-result" class="hidden p-4 rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-sm font-mono space-y-1 mb-4"></div>
+
+                <div class="w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <canvas id="stats-canvas" class="w-full h-[340px] block"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. GÉOMÉTRIE -->
+        <section id="view-geometry" class="view-section hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-6">
+                <h2 class="text-xl font-bold mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-shapes text-teal-600"></i> Calculateur de Géométrie
+                </h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">
+                    Choisissez une figure géométrique plane ou un solide pour calculer automatiquement le périmètre, l'aire ou le volume.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Figure / Solide</label>
+                        <select id="geo-shape" onchange="renderGeoInputs()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm">
+                            <optgroup label="Figures planes (2D)">
+                                <option value="rectangle">Rectangle</option>
+                                <option value="carre">Carré</option>
+                                <option value="triangle">Triangle (base &amp; hauteur)</option>
+                                <option value="triangle3">Triangle (3 côtés - Héron)</option>
+                                <option value="cercle">Cercle / Disque</option>
+                                <option value="trapeze">Trapèze</option>
+                            </optgroup>
+                            <optgroup label="Solides (3D)">
+                                <option value="cylindre">Cylindre</option>
+                                <option value="sphere">Sphère</option>
+                                <option value="cone">Cône</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div id="geo-inputs" class="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                </div>
+
+                <button onclick="calcGeometry()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition shadow-sm mb-4">
+                    <i class="fa-solid fa-calculator mr-1"></i> Calculer
+                </button>
+
+                <div id="geo-result" class="hidden p-4 rounded-xl bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 text-sm font-mono space-y-1"></div>
+            </div>
+        </section>
+
+        <!-- 5. GUIDE & INDICATIONS DÉTAILLÉ -->
+        <section id="view-guide" class="view-section hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-6 space-y-8">
+                <div class="border-b border-slate-200 dark:border-slate-700 pb-4">
+                    <h2 class="text-2xl font-bold mb-1">Guide Complet &amp; Indications Détaillées</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">
+                        Manuel pratique pas-à-pas pour maîtriser la calculatrice scientifique, le traceur multi-courbes, les statistiques à 2 variables et la géométrie.
+                    </p>
+                </div>
+
+                <!-- 1. CALCULATRICE -->
+                <div class="space-y-3">
+                    <h3 class="text-lg font-bold text-brand-600 dark:text-brand-400 flex items-center gap-2">
+                        <i class="fa-solid fa-calculator"></i> 1. Calculatrice Scientifique &amp; Coach Pas-à-Pas
+                    </h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Vous pouvez saisir vos expressions avec les touches tactiles ou directement au clavier (chiffres, <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>^</code>, parenthèses, <code>Entrée</code> pour calculer, <code>Backspace</code> pour effacer, <code>Échap</code> pour tout vider). Les parenthèses fermantes manquantes en fin d'expression sont complétées automatiquement.
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
+                            <strong class="text-brand-700 dark:text-brand-400">Angles : DEG / RAD</strong><br>
+                            • <strong>DEG</strong> (degrés) : <code>sin(30) = 0.5</code>, <code>cos(60) = 0.5</code>.<br>
+                            • <strong>RAD</strong> (radians) : <code>sin(pi/2) = 1</code>, <code>cos(pi) = -1</code>.<br>
+                            • Inverses : <code>sin⁻¹</code>, <code>cos⁻¹</code>, <code>tan⁻¹</code> renvoient l'angle dans le mode actif.
+                        </div>
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
+                            <strong class="text-brand-700 dark:text-brand-400">Priorités, Puissances &amp; Racines</strong><br>
+                            • <code>x²</code>, <code>x³</code>, <code>xʸ</code> (ex: <code>2^5 = 32</code>).<br>
+                            • <code>√</code> (racine carrée), <code>∛</code> (racine cubique), <code>ⁿ√x</code> (ex: <code>nthRoot(16,4) = 2</code>).<br>
+                            • <code>(−)</code> insère un signe négatif ; <code>EXP</code> saisit une puissance de 10 (ex: <code>2.5E3 = 2500</code>).
+                        </div>
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
+                            <strong class="text-brand-700 dark:text-brand-400">Combinatoire, Constantes &amp; Mémoire</strong><br>
+                            • <code>nCr(5,2) = 10</code> (combinaisons) ; <code>nPr(5,2) = 20</code> (arrangements) ; <code>5! = 120</code>.<br>
+                            • Constantes : <code>π</code>, <code>e</code>, <code>RAN</code> (aléatoire entre 0 et 1), <code>Ans</code> (dernier résultat).<br>
+                            • Mémoire : <code>M+</code> ajoute, <code>M-</code> retire, <code>MR</code> rappelle, <code>MC</code> efface.
+                        </div>
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 md:col-span-2 lg:col-span-3">
+                            <strong class="text-indigo-700 dark:text-indigo-400">Innovation — Expliquer</strong><br>
+                            Cliquez sur <strong>Expliquer</strong> pour afficher la décomposition des priorités détectées (degrés/radians, puissances, racines, factorielles, combinatoire) ainsi que le résultat final.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. TRACEUR DE COURBES -->
+                <div class="space-y-3">
+                    <h3 class="text-lg font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-line"></i> 2. Traceur Multi-Courbes f(x) &amp; Analyse
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
+                            <strong class="text-emerald-700 dark:text-emerald-400">Types de repères</strong><br>
+                            • <strong>Orthonormé</strong> : 1 unité en X et 1 unité en Y ont la même taille en pixels.<br>
+                            • <strong>Orthogonal</strong> : l'axe Y s'adapte à l'amplitude de la courbe tout en conservant le pas saisi (<code>Unité X</code> / <code>Unité Y</code>).<br>
+                            • <strong>Semi-log (y)</strong> : trace <code>log10(y)</code> pour les croissances rapides (<code>exp(x)</code>).
+                        </div>
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
+                            <strong class="text-emerald-700 dark:text-emerald-400">Syntaxe, Table &amp; Intersections</strong><br>
+                            • Toujours écrire <code>*</code> pour multiplier : <code>3*x^2 - 2*x + 1</code>.<br>
+                            • Ajoutez autant de courbes que souhaité (<code>f(x)</code>, <code>g(x)</code>, <code>h(x)</code>...).<br>
+                            • Le bouton <strong>Analyser les courbes</strong> détecte les intersections approximatives et génère une table de valeurs sur <code>[x min ; x max]</code>.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. STATISTIQUES -->
+                <div class="space-y-3">
+                    <h3 class="text-lg font-bold text-purple-600 dark:text-purple-400 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-column"></i> 3. Statistiques à 2 variables &amp; Régression Linéaire
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
+                            <strong class="text-purple-700 dark:text-purple-400">Saisie &amp; Indicateurs</strong><br>
+                            Entrez deux séries de même longueur (virgules, espaces ou points-virgules ; virgules décimales acceptées).<br>
+                            L'outil calcule <code>n</code>, le point moyen <code>G(x̄ ; ȳ)</code>, les variances <code>V(x)</code>, <code>V(y)</code>, les écarts-types <code>σx</code>, <code>σy</code>, la covariance <code>Cov</code> et le coefficient de corrélation linéaire <code>r</code>.
+                        </div>
+                        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
+                            <strong class="text-purple-700 dark:text-purple-400">Lecture du Graphique</strong><br>
+                            • Points bleus : couples <code>(x_i ; y_i)</code>.<br>
+                            • Point rouge <strong>G</strong> : centre de gravité du nuage.<br>
+                            • Droite violette : ajustement affine par moindres carrés <code>y = ax + b</code>.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. GÉOMÉTRIE -->
+                <div class="space-y-3">
+                    <h3 class="text-lg font-bold text-teal-600 dark:text-teal-400 flex items-center gap-2">
+                        <i class="fa-solid fa-shapes"></i> 4. Calculateur de Géométrie (2D &amp; 3D)
+                    </h3>
+                    <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 text-sm">
+                        • <strong>Figures planes</strong> : Rectangle (périmètre, aire), Carré, Triangle (base × hauteur / 2), Triangle 3 côtés (formule de Héron avec vérification de l'inégalité triangulaire), Cercle/Disque, Trapèze.<br>
+                        • <strong>Solides</strong> : Cylindre (volume, aire totale), Sphère (volume, aire), Cône (volume, génératrice, aire totale).
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+        MathGenius SAM Pro • Calculatrice Scientifique, Traceur Multi-Courbes, Statistiques &amp; Géométrie
+    </footer>
+
+    <script>
+        let expression = "";
+        let isDeg = true;
+        let memory = 0;
+        let history = [];
+        let lastAnswer = "0";
+        let plotTimer = null;
+
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('theme-icon');
+            if (icon) {
+                icon.classList.toggle('fa-moon');
+                icon.classList.toggle('fa-sun');
+            }
+            if (!document.getElementById('view-graph').classList.contains('hidden')) plotGraph();
+            if (!document.getElementById('view-stats').classList.contains('hidden')) calcStats2Var();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-600', 'text-white', 'shadow-sm');
+                btn.classList.add('text-slate-600', 'dark:text-slate-300');
+            });
+            document.getElementById('view-' + tabId).classList.remove('hidden');
+            const activeBtn = document.getElementById('tab-' + tabId);
+            activeBtn.classList.remove('text-slate-600', 'dark:text-slate-300');
+            activeBtn.classList.add('bg-brand-600', 'text-white', 'shadow-sm');
+            if (tabId === 'graph') requestAnimationFrame(plotGraph);
+            if (tabId === 'stats') requestAnimationFrame(calcStats2Var);
+            if (tabId === 'geometry') renderGeoInputs();
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : (type === 'success' ? 'bg-emerald-600' : 'bg-slate-800');
+            toast.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-auto transition-all`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-check-circle'}"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 250); }, 2200);
+        }
+
+        function updateDisplay() {
+            document.getElementById('calc-expression').textContent = expression || "0";
+            const ansPrev = document.getElementById('ans-preview');
+            if (ansPrev) ansPrev.textContent = lastAnswer;
+        }
+
+        function appendValue(val) {
+            expression = (expression === "0" && !['.', '+', '-', '*', '/', '^', '%', 'E'].includes(val)) ? val : expression + val;
+            updateDisplay();
+        }
+
+        function appendFunc(func) { expression += func; updateDisplay(); }
+        function appendAnswer() { appendValue(lastAnswer || "0"); }
+        function appendRandom() { appendValue(String(Math.random().toFixed(4))); }
+        function clearCalc() { expression = ""; document.getElementById('calc-display').textContent = "0"; updateDisplay(); }
+        function backspace() { expression = expression.slice(0, -1); updateDisplay(); }
+        function toggleAngleMode() { isDeg = !isDeg; document.getElementById('angle-label').textContent = isDeg ? 'DEG' : 'RAD'; }
+
+        function factorial(n) {
+            if (n < 0 || !Number.isInteger(n)) return NaN;
+            if (n > 170) return Infinity;
+            if (n <= 1) return 1;
+            let r = 1;
+            for (let i = 2; i <= n; i++) r *= i;
+            return r;
+        }
+        function nCr(n, r) { n = Math.floor(n); r = Math.floor(r); if (r < 0 || r > n) return 0; return factorial(n) / (factorial(r) * factorial(n - r)); }
+        function nPr(n, r) { n = Math.floor(n); r = Math.floor(r); if (r < 0 || r > n) return 0; return factorial(n) / factorial(n - r); }
+        function nthRoot(x, n) { return Math.pow(x, 1 / n); }
+
+        function evaluateExpression(expr) {
+            const openCount = (expr.match(/\(/g) || []).length;
+            const closeCount = (expr.match(/\)/g) || []).length;
+            const balanced = expr + ')'.repeat(Math.max(0, openCount - closeCount));
+
+            let clean = balanced.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/')
+                .replace(/--/g, '+').replace(/\+-/g, '-').replace(/-\+/g, '-')
+                .replace(/\bpi\b/gi, 'Math.PI').replace(/\be\b/g, 'Math.E').replace(/\^/g, '**')
+                .replace(/(\d+(?:\.\d+)?)E([+-]?\d+)/g, '($1*10**$2)')
+                .replace(/sqrt\(/g, 'Math.sqrt(').replace(/cbrt\(/g, 'Math.cbrt(')
+                .replace(/sinh\(/g, 'Math.sinh(').replace(/cosh\(/g, 'Math.cosh(').replace(/tanh\(/g, 'Math.tanh(')
+                .replace(/abs\(/g, 'Math.abs(').replace(/exp\(/g, 'Math.exp(')
+                .replace(/log\(/g, 'Math.log10(').replace(/ln\(/g, 'Math.log(')
+                .replace(/(\d+)!/g, (_, n) => factorial(parseInt(n, 10)))
+                .replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+
+            const af = isDeg ? '(Math.PI/180)*' : '';
+            const inv = isDeg ? '(180/Math.PI)*' : '';
+            clean = clean.replace(/\basin\(/g, `${inv}Math.asin(`).replace(/\bacos\(/g, `${inv}Math.acos(`)
+                .replace(/\batan\(/g, `${inv}Math.atan(`).replace(/\bsin\(/g, `Math.sin(${af}`)
+                .replace(/\bcos\(/g, `Math.cos(${af}`).replace(/\btan\(/g, `Math.tan(${af}`);
+
+            return Function('nCr', 'nPr', 'nthRoot', '"use strict";return (' + clean + ')')(nCr, nPr, nthRoot);
+        }
+
+        function calculateResult() {
+            if (!expression) return;
+            try {
+                const res = evaluateExpression(expression);
+                if (typeof res !== 'number' || isNaN(res) || !isFinite(res)) throw new Error();
+                const formatted = Number.isInteger(res) ? res : parseFloat(res.toPrecision(10));
+                document.getElementById('calc-display').textContent = formatted;
+                addToHistory(expression, formatted);
+                lastAnswer = String(formatted);
+                expression = String(formatted);
+                updateDisplay();
+            } catch {
+                document.getElementById('calc-display').textContent = "Erreur";
+                showToast("Expression invalide", "error");
+            }
+        }
+
+        function copyResult() {
+            const val = document.getElementById('calc-display').textContent;
+            const temp = document.createElement('textarea');
+            temp.value = val;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            temp.remove();
+            showToast("Résultat copié !", "success");
+        }
+
+        function explainCalculation() {
+            const box = document.getElementById('step-coach-box');
+            const content = document.getElementById('step-coach-content');
+            const currentDisplay = document.getElementById('calc-display').textContent;
+            const expr = expression || currentDisplay;
+            if (!expr || expr === "0" || expr === "Erreur") {
+                return showToast("Effectuez d'abord un calcul à expliquer.", "info");
+            }
+
+            const steps = [`1. Expression saisie : ${expr}`];
+            if (/sin|cos|tan/.test(expr)) {
+                steps.push(`2. Mode angulaire : ${isDeg ? 'Degrés (DEG) → conversion automatique en radians (× π/180).' : 'Radians (RAD).'}`);
+            }
+            if (/\^/.test(expr)) steps.push(`• Puissances : calculées en priorité avant × et ÷.`);
+            if (/sqrt|cbrt|nthRoot/.test(expr)) steps.push(`• Racines : évaluées avant les additions/soustractions.`);
+            if (/!/.test(expr)) steps.push(`• Factorielle (n!) : produit des entiers de 1 jusqu'à n.`);
+            if (/nCr|nPr/.test(expr)) steps.push(`• Combinatoire : calcul exact à l'aide des factorielles.`);
+
+            try {
+                const res = evaluateExpression(expr);
+                if (typeof res === 'number' && isFinite(res)) {
+                    const finalRes = Number.isInteger(res) ? res : parseFloat(res.toPrecision(10));
+                    steps.push(`→ Résultat final : ${finalRes}`);
+                }
+            } catch {
+                steps.push(`→ Impossible d'évaluer l'expression.`);
+            }
+
+            content.innerHTML = steps.map(s => `<div>${s}</div>`).join('');
+            box.classList.remove('hidden');
+        }
+
+        function memoryAction(action) {
+            const current = parseFloat(document.getElementById('calc-display').textContent) || 0;
+            const indicator = document.getElementById('memory-indicator');
+            if (action === 'MC') { memory = 0; indicator.classList.add('hidden'); }
+            if (action === 'M+') { memory += current; indicator.classList.remove('hidden'); }
+            if (action === 'M-') { memory -= current; indicator.classList.remove('hidden'); }
+            if (action === 'MR') { appendValue(String(memory)); }
+        }
+
+        function addToHistory(expr, res) {
+            history.unshift({ expr, res });
+            if (history.length > 25) history.pop();
+            document.getElementById('history-list').innerHTML = history.map(item => `
+                <div onclick="expression='${item.res}'; updateDisplay(); document.getElementById('calc-display').textContent='${item.res}';"
+                     class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 hover:bg-brand-50 cursor-pointer border border-slate-100 dark:border-slate-700">
+                    <div class="text-xs text-slate-500 truncate">${item.expr}</div>
+                    <div class="text-right font-mono font-bold text-brand-600">= ${item.res}</div>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            history = [];
+            document.getElementById('history-list').innerHTML = '<p class="text-sm text-slate-400 text-center py-8 italic">Aucun calcul récent.</p>';
+        }
+
+        let graphCurves = [{ expr: 'x^2 - 2*x - 3', color: '#2563eb' }];
+        const curveColors = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c', '#0891b2', '#db2777', '#65a30d'];
+        const funcNames = ['f', 'g', 'h', 'k', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w'];
+
+        function getCurveLabel(idx) { return idx < funcNames.length ? `${funcNames[idx]}(x)` : `f${idx + 1}(x)`; }
+
+        function clearAllCurves() {
+            graphCurves = [];
+            renderCurvesList();
+            plotGraph();
+            const interBox = document.getElementById('sam-intersections');
+            const tableWrap = document.getElementById('sam-table-wrapper');
+            if (interBox) interBox.innerHTML = '';
+            if (tableWrap) { tableWrap.innerHTML = ''; tableWrap.classList.add('hidden'); }
+        }
+
+        function renderCurvesList() {
+            const stack = document.getElementById('curves-stack');
+            const countEl = document.getElementById('curves-count');
+            if (countEl) countEl.textContent = graphCurves.length;
+            if (!stack) return;
+            if (graphCurves.length === 0) {
+                stack.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 text-xs text-slate-500 text-center italic">Aucune fonction tracée.</div>`;
+                return;
+            }
+            stack.innerHTML = graphCurves.map((c, idx) => `
+                <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color:${c.color}"></span>
+                    <span class="font-mono font-bold text-sm shrink-0 min-w-[44px]" style="color:${c.color}">${getCurveLabel(idx)} =</span>
+                    <input type="text" value="${c.expr.replace(/"/g, '&quot;')}" oninput="updateCurveExpr(${idx}, this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 font-mono text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                    <button onclick="removeCurve(${idx})" class="px-2.5 py-1.5 rounded-lg text-rose-500 hover:bg-rose-100 transition text-sm"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function updateCurveExpr(idx, val) {
+            if (!graphCurves[idx]) return;
+            graphCurves[idx].expr = val;
+            clearTimeout(plotTimer);
+            plotTimer = setTimeout(plotGraph, 80);
+        }
+
+        function addEmptyCurve() {
+            const color = curveColors[graphCurves.length % curveColors.length];
+            const examples = ['sin(x)', 'x + 1', 'cos(x)', 'exp(x)', 'ln(x)', '1/x'];
+            graphCurves.push({ expr: examples[graphCurves.length % examples.length], color });
+            renderCurvesList();
+            plotGraph();
+        }
+        function removeCurve(idx) { graphCurves.splice(idx, 1); renderCurvesList(); plotGraph(); }
+
+        function parseMathFunction(expr) {
+            const clean = expr.replace(/\^/g, '**').replace(/\bpi\b/gi, 'Math.PI')
+                .replace(/\bsin\(/g, 'Math.sin(').replace(/\bcos\(/g, 'Math.cos(').replace(/\btan\(/g, 'Math.tan(')
+                .replace(/\bsqrt\(/g, 'Math.sqrt(').replace(/\bexp\(/g, 'Math.exp(')
+                .replace(/\bln\(/g, 'Math.log(').replace(/\blog\(/g, 'Math.log10(').replace(/\babs\(/g, 'Math.abs(');
+            return new Function('x', `try { return ${clean}; } catch { return NaN; }`);
+        }
+
+        function analyzeCurves() {
+            const interBox = document.getElementById('sam-intersections');
+            const tableWrap = document.getElementById('sam-table-wrapper');
+            if (!interBox || !tableWrap) return;
+            const xMin = parseFloat(String(document.getElementById('graph-xmin').value).replace(',', '.'));
+            const xMax = parseFloat(String(document.getElementById('graph-xmax').value).replace(',', '.'));
+            if (isNaN(xMin) || isNaN(xMax) || xMin >= xMax || graphCurves.length === 0) {
+                interBox.innerHTML = '<span class="text-rose-500 font-semibold">Ajoutez au moins une courbe et vérifiez x min &lt; x max.</span>';
+                tableWrap.classList.add('hidden');
+                return;
+            }
+            const fns = graphCurves.map(c => { try { return parseMathFunction(c.expr); } catch { return null; } });
+
+            const found = [];
+            const steps = 400;
+            for (let i = 0; i < fns.length; i++) {
+                if (!fns[i]) continue;
+                for (let j = i + 1; j < fns.length; j++) {
+                    if (!fns[j]) continue;
+                    let prevDiff = null, prevX = xMin;
+                    for (let k = 0; k <= steps; k++) {
+                        const x = xMin + (k / steps) * (xMax - xMin);
+                        const y1 = fns[i](x), y2 = fns[j](x);
+                        if (typeof y1 === 'number' && typeof y2 === 'number' && isFinite(y1) && isFinite(y2)) {
+                            const diff = y1 - y2;
+                            if (prevDiff !== null && prevDiff * diff <= 0) {
+                                const xi = prevX + (Math.abs(prevDiff) / (Math.abs(prevDiff) + Math.abs(diff) || 1)) * (x - prevX);
+                                const yi = fns[i](xi);
+                                if (isFinite(yi)) {
+                                    found.push(`<strong>${getCurveLabel(i)} ∩ ${getCurveLabel(j)}</strong> ≈ (${xi.toFixed(2)} ; ${yi.toFixed(2)})`);
+                                }
+                            }
+                            prevDiff = diff; prevX = x;
+                        } else { prevDiff = null; }
+                    }
+                }
+            }
+            interBox.innerHTML = found.length > 0
+                ? `<div class="flex flex-wrap gap-2"><span class="font-semibold text-emerald-700 dark:text-emerald-400">Intersections trouvées :</span> ${found.map(f => `<span class="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700">${f}</span>`).join('')}</div>`
+                : `<span class="text-slate-500 italic">${graphCurves.length < 2 ? 'Ajoutez une 2e courbe pour détecter les points d\'intersection.' : 'Aucune intersection détectée sur [x min ; x max].'}</span>`;
+
+            const tableSteps = 10;
+            let html = `<table class="w-full text-xs text-left font-mono bg-white dark:bg-slate-900">
+                <thead class="bg-slate-100 dark:bg-slate-800 sticky top-0">
+                    <tr><th class="px-3 py-1.5 border-b border-slate-200 dark:border-slate-700">x</th>`;
+            graphCurves.forEach((c, idx) => {
+                html += `<th class="px-3 py-1.5 border-b border-slate-200 dark:border-slate-700" style="color:${c.color}">${getCurveLabel(idx)}</th>`;
+            });
+            html += `</tr></thead><tbody>`;
+            for (let k = 0; k <= tableSteps; k++) {
+                const x = xMin + (k / tableSteps) * (xMax - xMin);
+                html += `<tr class="border-b border-slate-100 dark:border-slate-800"><td class="px-3 py-1 font-semibold">${x.toFixed(2)}</td>`;
+                fns.forEach(fn => {
+                    const y = fn ? fn(x) : NaN;
+                    html += `<td class="px-3 py-1">${(typeof y === 'number' && isFinite(y)) ? y.toFixed(2) : '—'}</td>`;
+                });
+                html += `</tr>`;
+            }
+            html += `</tbody></table>`;
+            tableWrap.innerHTML = html;
+            tableWrap.classList.remove('hidden');
+        }
+
+        function plotGraph() {
+            const canvas = document.getElementById('graph-canvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width || 600;
+            const h = rect.height || 420;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const labelBg = isDark ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.85)';
+
+            const xMin = parseFloat(String(document.getElementById('graph-xmin').value).replace(',', '.'));
+            const xMax = parseFloat(String(document.getElementById('graph-xmax').value).replace(',', '.'));
+            const repere = document.getElementById('graph-repere').value;
+            if (isNaN(xMin) || isNaN(xMax) || xMin >= xMax) return;
+
+            const spanX = (xMax - xMin) || 1;
+            const samples = Math.max(400, Math.min(800, Math.round(w)));
+            let yMin = Infinity, yMax = -Infinity;
+
+            const allPts = graphCurves.map(c => {
+                let fn;
+                try { fn = parseMathFunction(c.expr); } catch { return { color: c.color, pts: [] }; }
+                const pts = [];
+                for (let i = 0; i <= samples; i++) {
+                    const x = xMin + (i / samples) * spanX;
+                    let y = fn(x);
+                    if (repere === 'semilog') y = y > 0 ? Math.log10(y) : NaN;
+                    if (typeof y === 'number' && isFinite(y)) {
+                        pts.push({ x, y });
+                        if (y < yMin) yMin = y;
+                        if (y > yMax) yMax = y;
+                    } else pts.push(null);
+                }
+                return { color: c.color, pts };
+            });
+
+            if (repere === 'orthonorme') {
+                const halfSpanY = (h / (w / spanX)) / 2;
+                yMin = -halfSpanY;
+                yMax = halfSpanY;
+            } else {
+                if (!isFinite(yMin) || !isFinite(yMax) || yMin === yMax) { yMin = -5; yMax = 5; }
+                const padY = (yMax - yMin) * 0.12 || 1;
+                yMin -= padY; yMax += padY;
+            }
+
+            const spanY = (yMax - yMin) || 1;
+            const toX = x => ((x - xMin) / spanX) * w;
+            const toY = y => h - ((y - yMin) / spanY) * h;
+
+            const rawUnitX = parseFloat(String(document.getElementById('graph-unit-x').value).replace(',', '.'));
+            const rawUnitY = parseFloat(String(document.getElementById('graph-unit-y').value).replace(',', '.'));
+            const stepX = (isFinite(rawUnitX) && rawUnitX > 0) ? rawUnitX : 1;
+            const stepY = (isFinite(rawUnitY) && rawUnitY > 0) ? rawUnitY : 1;
+
+            ctx.clearRect(0, 0, w, h);
+
+            const axisY0 = (yMin <= 0 && yMax >= 0) ? toY(0) : (yMin > 0 ? h - 22 : 22);
+            const axisX0 = (xMin <= 0 && xMax >= 0) ? toX(0) : (xMin > 0 ? 32 : w - 32);
+
+            ctx.font = '11px JetBrains Mono, monospace';
+
+            const startX = Math.ceil(xMin / stepX) * stepX;
+            for (let gx = startX; gx <= xMax + 1e-9; gx += stepX) {
+                const px = toX(gx);
+                ctx.strokeStyle = isDark ? '#334155' : '#e2e8f0';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+                if (Math.abs(gx) > 1e-6) {
+                    const txt = String(Number(gx.toFixed(2)));
+                    const tw = ctx.measureText(txt).width;
+                    const ly = Math.min(h - 6, Math.max(14, axisY0 + 14));
+                    ctx.fillStyle = labelBg;
+                    ctx.fillRect(px - tw / 2 - 2, ly - 10, tw + 4, 13);
+                    ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+                    ctx.fillText(txt, px - tw / 2, ly);
+                }
+            }
+
+            const startY = Math.ceil(yMin / stepY) * stepY;
+            for (let gy = startY; gy <= yMax + 1e-9; gy += stepY) {
+                const py = toY(gy);
+                ctx.strokeStyle = isDark ? '#334155' : '#e2e8f0';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke();
+                if (Math.abs(gy) > 1e-6) {
+                    const txt = String(Number(gy.toFixed(2)));
+                    const lx = Math.min(w - 36, Math.max(6, axisX0 + 6));
+                    const tw = ctx.measureText(txt).width;
+                    ctx.fillStyle = labelBg;
+                    ctx.fillRect(lx - 2, py - 8, tw + 4, 13);
+                    ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+                    ctx.fillText(txt, lx, py + 4);
+                }
+            }
+
+            ctx.strokeStyle = isDark ? '#cbd5e1' : '#334155';
+            ctx.lineWidth = 2;
+            if (yMin <= 0 && yMax >= 0) { ctx.beginPath(); ctx.moveTo(0, toY(0)); ctx.lineTo(w, toY(0)); ctx.stroke(); }
+            if (xMin <= 0 && xMax >= 0) { ctx.beginPath(); ctx.moveTo(toX(0), 0); ctx.lineTo(toX(0), h); ctx.stroke(); }
+
+            for (const curve of allPts) {
+                ctx.strokeStyle = curve.color;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                let started = false;
+                for (const p of curve.pts) {
+                    if (!p) { started = false; continue; }
+                    const px = toX(p.x), py = toY(p.y);
+                    if (py < -h * 2 || py > h * 3) { started = false; continue; }
+                    if (!started) { ctx.moveTo(px, py); started = true; } else { ctx.lineTo(px, py); }
+                }
+                ctx.stroke();
+            }
+        }
+
+        function calcStats2Var() {
+            const xs = document.getElementById('stats-x').value.split(/[,\s;]+/).map(s => Number(s.replace(',', '.'))).filter(n => !isNaN(n));
+            const ys = document.getElementById('stats-y').value.split(/[,\s;]+/).map(s => Number(s.replace(',', '.'))).filter(n => !isNaN(n));
+            const box = document.getElementById('stats-result');
+            box.classList.remove('hidden');
+            if (xs.length < 2 || xs.length !== ys.length) {
+                box.innerHTML = `<span class="text-rose-500 font-semibold">Erreur :</span> veuillez saisir le même nombre de valeurs (au moins 2) dans X et Y.`;
+                return;
+            }
+            const n = xs.length;
+            const meanX = xs.reduce((a, b) => a + b, 0) / n, meanY = ys.reduce((a, b) => a + b, 0) / n;
+            let varX = 0, varY = 0, cov = 0;
+            for (let i = 0; i < n; i++) { const dx = xs[i] - meanX, dy = ys[i] - meanY; varX += dx * dx; varY += dy * dy; cov += dx * dy; }
+            varX /= n; varY /= n; cov /= n;
+            const stdX = Math.sqrt(varX), stdY = Math.sqrt(varY);
+            const a = varX !== 0 ? cov / varX : 0, b = meanY - a * meanX;
+            const r = (varX > 0 && varY > 0) ? cov / (stdX * stdY) : 0;
+
+            box.innerHTML = `<div>n = <strong>${n}</strong> | Point moyen G(<strong>${meanX.toFixed(2)}</strong> ; <strong>${meanY.toFixed(2)}</strong>)</div>
+                <div>V(x) = <strong>${varX.toFixed(3)}</strong> (σx = ${stdX.toFixed(3)}) | V(y) = <strong>${varY.toFixed(3)}</strong> (σy = ${stdY.toFixed(3)})</div>
+                <div>Cov = <strong>${cov.toFixed(3)}</strong> | Corrélation r = <strong>${r.toFixed(4)}</strong></div>
+                <div class="pt-1 text-purple-700 dark:text-purple-400 font-bold">Droite de régression : y = ${a.toFixed(3)}x ${b >= 0 ? '+' : '-'} ${Math.abs(b).toFixed(3)}</div>`;
+
+            const canvas = document.getElementById('stats-canvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width || 500, h = rect.height || 340, pad = 42;
+            canvas.width = w * dpr; canvas.height = h * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+            const toX = x => pad + ((x - minX) / ((maxX - minX) || 1)) * (w - 2 * pad);
+            const toY = y => h - pad - ((y - minY) / ((maxY - minY) || 1)) * (h - 2 * pad);
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.strokeStyle = isDark ? '#64748b' : '#94a3b8';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(pad, pad / 2); ctx.lineTo(pad, h - pad); ctx.lineTo(w - pad / 2, h - pad); ctx.stroke();
+
+            ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+            ctx.font = '11px JetBrains Mono, monospace';
+            ctx.fillText(minX.toFixed(1), pad, h - pad + 16);
+            ctx.fillText(maxX.toFixed(1), w - pad - 20, h - pad + 16);
+            ctx.fillText(minY.toFixed(1), 6, h - pad);
+            ctx.fillText(maxY.toFixed(1), 6, pad / 2 + 8);
+
+            ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(toX(minX), toY(a * minX + b)); ctx.lineTo(toX(maxX), toY(a * maxX + b)); ctx.stroke();
+
+            ctx.fillStyle = '#2563eb';
+            for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(toX(xs[i]), toY(ys[i]), 5, 0, Math.PI * 2); ctx.fill(); }
+
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath(); ctx.arc(toX(meanX), toY(meanY), 6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillText('G', toX(meanX) + 8, toY(meanY) - 6);
+        }
+
+        const geoConfigs = {
+            rectangle: [{ id: 'L', label: 'Longueur (L)', val: 8 }, { id: 'l', label: 'Largeur (l)', val: 5 }],
+            carre: [{ id: 'c', label: 'Côté (c)', val: 6 }],
+            triangle: [{ id: 'b', label: 'Base (b)', val: 8 }, { id: 'h', label: 'Hauteur (h)', val: 5 }],
+            triangle3: [{ id: 'a', label: 'Côté a', val: 3 }, { id: 'b', label: 'Côté b', val: 4 }, { id: 'c', label: 'Côté c', val: 5 }],
+            cercle: [{ id: 'r', label: 'Rayon (r)', val: 4 }],
+            trapeze: [{ id: 'B', label: 'Grande base (B)', val: 10 }, { id: 'b', label: 'Petite base (b)', val: 6 }, { id: 'h', label: 'Hauteur (h)', val: 4 }],
+            cylindre: [{ id: 'r', label: 'Rayon (r)', val: 3 }, { id: 'h', label: 'Hauteur (h)', val: 7 }],
+            sphere: [{ id: 'r', label: 'Rayon (r)', val: 5 }],
+            cone: [{ id: 'r', label: 'Rayon (r)', val: 3 }, { id: 'h', label: 'Hauteur (h)', val: 8 }]
+        };
+
+        function renderGeoInputs() {
+            const shape = document.getElementById('geo-shape').value;
+            const container = document.getElementById('geo-inputs');
+            if (!container) return;
+            container.innerHTML = (geoConfigs[shape] || []).map(f => `
+                <div>
+                    <label class="block text-xs font-semibold mb-1">${f.label}</label>
+                    <input type="text" inputmode="decimal" id="geo-${f.id}" value="${f.val}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-sm">
+                </div>
+            `).join('');
+            document.getElementById('geo-result').classList.add('hidden');
+        }
+
+        function calcGeometry() {
+            const shape = document.getElementById('geo-shape').value;
+            const box = document.getElementById('geo-result');
+            const get = id => parseFloat(String(document.getElementById('geo-' + id)?.value || '').replace(',', '.'));
+            let html = '';
+
+            if (shape === 'rectangle') {
+                const L = get('L'), l = get('l');
+                if (isNaN(L) || isNaN(l) || L <= 0 || l <= 0) return showToast('Entrez des valeurs positives.', 'error');
+                html = `<div>Périmètre = 2 × (${L} + ${l}) = <strong>${(2 * (L + l)).toFixed(3)}</strong></div>
+                        <div>Aire = ${L} × ${l} = <strong>${(L * l).toFixed(3)}</strong></div>`;
+            } else if (shape === 'carre') {
+                const c = get('c');
+                if (isNaN(c) || c <= 0) return showToast('Entrez une valeur positive.', 'error');
+                html = `<div>Périmètre = 4 × ${c} = <strong>${(4 * c).toFixed(3)}</strong></div>
+                        <div>Aire = ${c}² = <strong>${(c * c).toFixed(3)}</strong></div>`;
+            } else if (shape === 'triangle') {
+                const b = get('b'), h = get('h');
+                if (isNaN(b) || isNaN(h) || b <= 0 || h <= 0) return showToast('Entrez des valeurs positives.', 'error');
+                html = `<div>Aire = (${b} × ${h}) / 2 = <strong>${((b * h) / 2).toFixed(3)}</strong></div>`;
+            } else if (shape === 'triangle3') {
+                const a = get('a'), b = get('b'), c = get('c');
+                if (isNaN(a) || isNaN(b) || isNaN(c) || a <= 0 || b <= 0 || c <= 0 || a + b <= c || a + c <= b || b + c <= a) {
+                    return showToast('Ces côtés ne forment pas un triangle valide.', 'error');
+                }
+                const p = a + b + c, s = p / 2, aire = Math.sqrt(s * (s - a) * (s - b) * (s - c));
+                html = `<div>Périmètre = <strong>${p.toFixed(3)}</strong></div>
+                        <div>Aire (formule de Héron) = <strong>${aire.toFixed(3)}</strong></div>`;
+            } else if (shape === 'cercle') {
+                const r = get('r');
+                if (isNaN(r) || r <= 0) return showToast('Entrez un rayon positif.', 'error');
+                html = `<div>Périmètre = 2 × π × ${r} = <strong>${(2 * Math.PI * r).toFixed(3)}</strong></div>
+                        <div>Aire = π × ${r}² = <strong>${(Math.PI * r * r).toFixed(3)}</strong></div>`;
+            } else if (shape === 'trapeze') {
+                const B = get('B'), b = get('b'), h = get('h');
+                if (isNaN(B) || isNaN(b) || isNaN(h) || B <= 0 || b <= 0 || h <= 0) return showToast('Entrez des valeurs positives.', 'error');
+                html = `<div>Aire = ((${B} + ${b}) × ${h}) / 2 = <strong>${(((B + b) * h) / 2).toFixed(3)}</strong></div>`;
+            } else if (shape === 'cylindre') {
+                const r = get('r'), h = get('h');
+                if (isNaN(r) || isNaN(h) || r <= 0 || h <= 0) return showToast('Entrez des valeurs positives.', 'error');
+                const vol = Math.PI * r * r * h;
+                const aire = 2 * Math.PI * r * (r + h);
+                html = `<div>Volume = π × ${r}² × ${h} = <strong>${vol.toFixed(3)}</strong></div>
+                        <div>Aire totale = 2πr(r + h) = <strong>${aire.toFixed(3)}</strong></div>`;
+            } else if (shape === 'sphere') {
+                const r = get('r');
+                if (isNaN(r) || r <= 0) return showToast('Entrez un rayon positif.', 'error');
+                html = `<div>Volume = (4/3) × π × ${r}³ = <strong>${((4 / 3) * Math.PI * Math.pow(r, 3)).toFixed(3)}</strong></div>
+                        <div>Aire = 4 × π × ${r}² = <strong>${(4 * Math.PI * r * r).toFixed(3)}</strong></div>`;
+            } else if (shape === 'cone') {
+                const r = get('r'), h = get('h');
+                if (isNaN(r) || isNaN(h) || r <= 0 || h <= 0) return showToast('Entrez des valeurs positives.', 'error');
+                const g = Math.sqrt(r * r + h * h);
+                html = `<div>Volume = (1/3) × π × ${r}² × ${h} = <strong>${((1 / 3) * Math.PI * r * r * h).toFixed(3)}</strong></div>
+                        <div>Génératrice = √(r² + h²) = <strong>${g.toFixed(3)}</strong></div>
+                        <div>Aire totale = πr(r + g) = <strong>${(Math.PI * r * (r + g)).toFixed(3)}</strong></div>`;
+            }
+
+            box.innerHTML = html;
+            box.classList.remove('hidden');
+        }
+
+        window.onload = () => {
+            renderCurvesList();
+            renderGeoInputs();
+            updateDisplay();
+        };
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('view-graph').classList.contains('hidden')) plotGraph();
+            if (!document.getElementById('view-stats').classList.contains('hidden')) calcStats2Var();
+        });
+        document.addEventListener('keydown', e => {
+            const tag = document.activeElement.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (document.getElementById('view-scientific').classList.contains('hidden')) return;
+            if ((e.key >= '0' && e.key <= '9') || ['+', '-', '*', '/', '.', '(', ')', '^', '%', ','].includes(e.key)) { e.preventDefault(); appendValue(e.key); }
+            else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calculateResult(); }
+            else if (e.key === 'Backspace') { e.preventDefault(); backspace(); }
+            else if (e.key === 'Escape') { e.preventDefault(); clearCalc(); }
+        });
+    </script>
+</body>
+</html>
